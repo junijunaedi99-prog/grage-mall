@@ -365,7 +365,14 @@ const CONFIG = {
   POS: "10",
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbynHyLF6fCCa4ggM4EVZLGHzy_jyZNe90JiybUiJiLchA4WlpKA1p6MvJZpdl3kaM2-YA/exec",
   OPERATORS: ["REVI", "AYU", "WINA"],
-  BRANDS: ["EXIT", "EXPAND", "EXITKIDS"],
+  BRANDS: [
+    "EXIT NORMAL", 
+    "EXIT OB", 
+    "EXPAND NORMAL",
+    "EXPAND OB",
+    "EXITKIDS NORMAL", 
+    "EXITKIDS OB"
+  ],
   NEW_RAK_CODE: "RAKBARU",
   RAK_PATTERN: "^(-|R|P|RC|YP|SP|YL|MK|BS)[0-9A-Z_-]+",
   FINISH_CODE: "SELESAI"
@@ -465,8 +472,13 @@ brandSel.addEventListener("change", () => { setBrand(brandSel.value); focusInput
 function setBrand(b){
   brand = b; store.set(NS + "brand", b);
   brandSel.value = b;
-  brandSel.dataset.brand = b;
+  const up = b.toUpperCase();
+  if (up.startsWith("EXITKIDS")) brandSel.dataset.brand = "EXITKIDS";
+  else if (up.startsWith("EXPAND")) brandSel.dataset.brand = "EXPAND";
+  else if (up.startsWith("EXIT")) brandSel.dataset.brand = "EXIT";
+  else brandSel.dataset.brand = "";
 }
+
 if(started()){ brand = tx.brand; setOperator(tx.operator); }
 setBrand(CONFIG.BRANDS.includes(brand) ? brand : "");
 
