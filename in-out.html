@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3f2">
+<meta name="color-scheme" content="light dark">
+<title>Barang Masuk & Keluar</title>
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('portal-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+:root{
+    --bg:#eef3f2; --bg-glow:rgba(13,148,136,0.14);
+    --card:#ffffff; --surface-2:#f3f7f6; --input-bg:#ffffff;
+    --ink:#0d2b2e; --muted:#5d7377; --line:#d9e4e2;
+    --accent:#0f766e; --accent-2:#115e59; --accent-soft:#ccfbf1; --accent-ink:#ffffff;
+    --hero-chip:rgba(255,255,255,.22);
+    /* warna soft per brand (terang) */
+    --b-exit-bg:#fde4e4;   --b-exit-bd:#f0b4b4;   --b-exit-tx:#9b1c1c;
+    --b-expand-bg:#dfeafd; --b-expand-bd:#b0cbf5; --b-expand-tx:#1e40af;
+    --b-kids-bg:#ece4fb;   --b-kids-bd:#cbb9f0;   --b-kids-tx:#5b21b6;
+    --red:#b3261e; --red-soft:#fbe9e7;
+    --amber:#8a5a00; --amber-soft:#fff3d6;
+    --green:#166534; --green-soft:#dcfce7;
+    --shadow:0 1px 2px rgba(13,43,46,.06), 0 12px 32px rgba(13,43,46,.08);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0a1416; --bg-glow:rgba(45,212,191,0.10);
+    --card:#111f22; --surface-2:#0d1a1c; --input-bg:#0b1618;
+    --ink:#e7f2f3; --muted:#8aa3a7; --line:#223639;
+    --accent:#2dd4bf; --accent-2:#0d9488; --accent-soft:#103836; --accent-ink:#042f2e;
+    --hero-chip:rgba(4,47,46,.18);
+    /* warna soft per brand (gelap) */
+    --b-exit-bg:#3a1c1f;   --b-exit-bd:#6b3036;   --b-exit-tx:#ffb8b8;
+    --b-expand-bg:#1b2a4a; --b-expand-bd:#34508a; --b-expand-tx:#adc7ff;
+    --b-kids-bg:#2a2045;   --b-kids-bd:#4d3d85;   --b-kids-tx:#d0bdff;
+    --red:#ff9189; --red-soft:#3a1816;
+    --amber:#f2c55c; --amber-soft:#33270a;
+    --green:#86efac; --green-soft:#143321;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;
+    background:radial-gradient(900px 440px at 50% -140px, var(--bg-glow), transparent 70%), var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+    transition:background-color .25s ease, color .25s ease;
+  }
+
+  /* ---------- Bar atas ---------- */
+  .topbar{width:100%; max-width:600px; display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 10px;
+    border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    text-decoration:none; font-weight:700; font-size:15px; box-shadow:var(--shadow);
+    -webkit-tap-highlight-color:transparent; transition:border-color .15s ease, transform .15s ease;
+  }
+  .back svg{width:20px; height:20px; color:var(--accent)}
+  .back:hover{border-color:var(--accent)}
+  .back:active{transform:scale(.96)}
+  .inv-pill{
+    padding:8px 14px; border-radius:999px; background:var(--accent-soft); color:var(--accent);
+    font-weight:800; font-size:13px; letter-spacing:.03em; max-width:220px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .theme-toggle{
+    width:44px; height:44px; border-radius:14px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); display:grid; place-items:center; cursor:pointer;
+    box-shadow:var(--shadow); -webkit-tap-highlight-color:transparent;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .theme-toggle:hover{border-color:var(--accent)}
+  .theme-toggle:active{transform:scale(.94)}
+  .theme-toggle svg{width:21px; height:21px}
+  .theme-toggle .i-sun{display:none}
+  :root[data-theme="dark"] .theme-toggle .i-moon{display:none}
+  :root[data-theme="dark"] .theme-toggle .i-sun{display:block}
+
+  /* ---------- Kartu ---------- */
+  .card{
+    width:100%; max-width:600px; background:var(--card); border:1px solid var(--line);
+    border-radius:26px; padding:24px; box-shadow:var(--shadow);
+    transition:background-color .25s ease, border-color .25s ease;
+  }
+
+  /* ---------- Header modul ---------- */
+  .hero{
+    position:relative; overflow:hidden; display:flex; align-items:center; gap:16px;
+    margin:-24px -24px 8px; padding:24px;
+    border-radius:25px 25px 0 0;
+    background:linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color:var(--accent-ink);
+  }
+  .hero::after{
+    content:""; position:absolute; top:0; bottom:0; right:-8px; width:52%; pointer-events:none;
+    background:repeating-linear-gradient(90deg,
+      currentColor 0 3px, transparent 3px 7px, currentColor 7px 8px, transparent 8px 13px,
+      currentColor 13px 18px, transparent 18px 21px, currentColor 21px 22px, transparent 22px 28px);
+    opacity:.14;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 75%);
+    mask-image:linear-gradient(90deg, transparent, #000 75%);
+  }
+  .hero > *{position:relative; z-index:1}
+  .hero-icon{
+    flex:none; width:58px; height:58px; border-radius:18px; background:var(--hero-chip);
+    display:grid; place-items:center; font-size:24px; font-weight:900;
+  }
+  .hero-text{min-width:0}
+  h1{margin:0; font-size:clamp(22px,6vw,28px); font-weight:800; letter-spacing:-.03em; line-height:1.05}
+  .sub{margin:6px 0 0; font-size:13.5px; line-height:1.4; opacity:.92}
+
+  /* ---------- Form ---------- */
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  label,.lbl{display:block; font-weight:700; font-size:13px; letter-spacing:.02em; color:var(--muted); margin:16px 0 6px}
+  select,input[type=text]{
+    width:100%; font-size:16px; padding:14px 16px; border:1.5px solid var(--line);
+    border-radius:16px; background:var(--input-bg); color:var(--ink); outline:none; font-family:inherit;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]::placeholder{color:var(--muted); font-weight:500}
+  select:focus,input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft)}
+  #brand{font-weight:700}
+  #brand[data-group="EXIT"]{background:var(--b-exit-bg); border-color:var(--b-exit-bd); color:var(--b-exit-tx)}
+  #brand[data-group="EXPAND"]{background:var(--b-expand-bg); border-color:var(--b-expand-bd); color:var(--b-expand-tx)}
+  #brand[data-group="EXITKIDS"]{background:var(--b-kids-bg); border-color:var(--b-kids-bd); color:var(--b-kids-tx)}
+
+  /* ---------- Panel scan ---------- */
+  .scan-panel{margin-top:18px; padding:16px; border-radius:22px; background:var(--accent-soft)}
+  .scan-panel label{
+    display:flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--accent); font-size:13px; font-weight:800;
+  }
+  .scan-panel label::before{
+    content:""; flex:none; width:20px; height:20px; background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .scan-panel input[type=text]{background:var(--card); font-size:20px; font-weight:700; padding:16px; border-color:transparent}
+  .scan-panel input[type=text]:focus{border-color:var(--accent)}
+
+  /* ---------- List Item ---------- */
+  .table-wrap{max-height:260px; overflow-y:auto; margin-top:12px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  td,th{border-bottom:1px dashed var(--line); padding:10px 4px; text-align:left; vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .code-cell{font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; color:var(--ink); word-break:break-all}
+  .qty-controls{display:flex; align-items:center; justify-content:flex-end; gap:8px}
+  .qty-val{min-width:26px; text-align:center; font-weight:800; font-size:15px}
+  .btn-qty{
+    width:32px; height:32px; border-radius:10px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--ink); font-size:17px; font-weight:800;
+    display:grid; place-items:center; cursor:pointer;
+  }
+  .btn-qty.minus{background:var(--red-soft); color:var(--red); border-color:transparent}
+  .btn-qty.plus{background:var(--green-soft); color:var(--green); border-color:transparent}
+  .empty-state{text-align:center; padding:18px 8px; color:var(--muted); font-size:13.5px}
+
+  /* ---------- Tombol ---------- */
+  .row{display:flex; gap:10px; margin-top:12px}
+  .btn{
+    flex:1; font:inherit; font-weight:800; font-size:16px;
+    padding:15px 14px; border:1.5px solid transparent; border-radius:16px;
+    background:var(--accent); color:var(--accent-ink); cursor:pointer;
+    transition:transform .12s ease, opacity .15s ease;
+    -webkit-tap-highlight-color:transparent;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn.dark{background:var(--ink); color:var(--card)}
+  .btn.alt{background:transparent; color:var(--accent); border-color:var(--line); font-size:14.5px; padding:13px 12px}
+  .btn.backup{background:var(--green-soft); color:var(--green); font-size:14.5px; padding:13px 12px}
+
+  /* ---------- Status ---------- */
+  .status{
+    display:flex; align-items:flex-start; gap:12px;
+    margin-top:16px; padding:14px 16px; border-radius:18px; font-size:15px; line-height:1.4;
+    background:var(--accent-soft); color:var(--ink); min-height:54px; overflow-wrap:anywhere;
+  }
+  .status::before{
+    content:"\2713"; flex:none; width:24px; height:24px; border-radius:50%;
+    display:grid; place-items:center; font-size:13px; font-weight:800;
+    background:var(--accent); color:var(--accent-ink);
+  }
+  .status.err{background:var(--red-soft); color:var(--red)}
+  .status.err::before{content:"!"; background:var(--red); color:var(--card)}
+  .status.warn{background:var(--amber-soft); color:var(--amber)}
+  .status.warn::before{content:"!"; background:var(--amber); color:var(--card)}
+  .status.idle{background:var(--surface-2); color:var(--muted)}
+  .status.idle::before{content:"i"; background:var(--muted); color:var(--card)}
+
+  /* ---------- Tools & Net ---------- */
+  .tools{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:13.5px; color:var(--muted)}
+  #net{display:inline-flex; align-items:center; gap:7px; font-weight:700}
+  #net::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  #net[data-s="on"]::before{background:#2fb35a}
+  #net[data-s="off"]::before{background:var(--red)}
+
+  /* ---------- Ringkasan & Backup ---------- */
+  .stat-label{color:var(--muted); font-size:13.5px; font-weight:700}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 14px}
+  .stat{background:var(--accent-soft); border-radius:18px; padding:14px 16px}
+  .stat span{display:block; font-size:36px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums}
+  .stat small{display:block; margin-top:6px; font-size:13px; font-weight:600; color:var(--muted)}
+  .backup-info{margin-top:8px; font-size:12.5px; color:var(--muted)}
+
+  /* ---------- Antrean Pending ---------- */
+  #pendingBanner{
+    margin-top:12px; padding:14px 16px; border-radius:16px;
+    background:var(--amber-soft); border:1.5px solid var(--amber);
+    display:none; flex-direction:column; gap:10px;
+  }
+  .pending-row{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px}
+  .pending-btn{
+    padding:8px 12px; border-radius:10px; border:0; background:var(--amber); color:#fff;
+    font:inherit; font-size:12.5px; font-weight:800; cursor:pointer;
+  }
+
+  /* ---------- Invoice ---------- */
+  #inv{display:none}
+  .inv-head{border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:12px}
+  .inv-head h2{margin:0; font-size:24px; font-weight:800}
+  .inv-head p{margin:4px 0 0; font-size:13px; color:var(--muted)}
+  .inv-info{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px 12px;
+    font-size:13px; margin-bottom:14px; background:var(--surface-2); padding:12px; border-radius:12px;
+  }
+  .inv-info div span{display:block; font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700}
+
+  footer{margin-top:4px; text-align:center; font-size:13px; color:var(--muted)}
+
+  @media print{
+    body{background:#fff; padding:0}
+    body > *:not(#inv){display:none !important}
+    #inv{display:block !important; width:100%}
+    #inv .card{box-shadow:none; border:0; max-width:100%; padding:0}
+    #inv button{display:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="index.html" aria-label="Kembali">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    KEMBALI
+  </a>
+  <span class="inv-pill" id="nomor">Pilih user &amp; brand</span>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ganti tema" title="Ganti tema">
+    <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</div>
+
+<div class="card">
+  <header class="hero">
+    <span class="hero-icon">⇄</span>
+    <div class="hero-text">
+      <h1>Barang Masuk &amp; Keluar</h1>
+      <p class="sub">Pilih user, brand, toko asal &amp; tujuan, lalu scan barang</p>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <div>
+      <label for="op">User / Operator</label>
+      <input id="op" type="text" list="ops" placeholder="Pilih / ketik" autocomplete="off">
+      <datalist id="ops"></datalist>
+    </div>
+    <div>
+      <label for="brand">Brand</label>
+      <select id="brand"></select>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <label for="asal">Toko Asal</label>
+      <input id="asal" type="text" list="tokos" placeholder="Pilih / ketik" autocomplete="off">
+    </div>
+    <div>
+      <label for="tujuan">Toko Tujuan</label>
+      <input id="tujuan" type="text" list="tokos" placeholder="Pilih / ketik" autocomplete="off">
+    </div>
+  </div>
+  <datalist id="tokos"></datalist>
+
+  <div class="scan-panel">
+    <label for="scan">SCAN BARCODE BARANG</label>
+    <input id="scan" type="text" placeholder="Scan barcode di sini" autocomplete="off" enterkeyhint="done">
+    <div class="row">
+      <button type="button" class="btn" id="addBtn">Tambah Scan</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="list"></table>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn dark" id="save">Simpan &amp; Buat Invoice</button>
+  </div>
+
+  <div class="status idle" id="status" role="status" aria-live="polite">Lengkapi informasi transaksi lalu scan barang.</div>
+
+  <div id="pendingBanner">
+    <div style="font-size:12px; font-weight:800; color:var(--amber); text-transform:uppercase">
+      Antrean Belum Terkirim (<span id="pendingCount">0</span>)
+    </div>
+    <div id="pendingList"></div>
+  </div>
+
+  <div class="tools">
+    <span>Suara bip aktif</span>
+    <span id="net"></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="stat-label">Ringkasan scan aktif</div>
+  <div class="stats">
+    <div class="stat"><span id="totQty">0</span><small>total qty</small></div>
+    <div class="stat"><span id="totSku">0</span><small>jenis barcode</small></div>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn backup" id="exportCsv" disabled>Download Backup (CSV)</button>
+    <button type="button" class="btn alt" id="clearHistory" style="flex:0 0 auto; padding:13px 16px" disabled>Hapus Backup</button>
+  </div>
+  <div class="backup-info" id="backupInfo">Belum ada data backup lokal tersimpan.</div>
+</div>
+
+<div id="inv"></div>
+
+<footer>&copy; System Scanner Gudang (By : Juni_VM)</footer>
+
+<script>
+const URL_API = 'https://script.google.com/macros/s/AKfycbxqSwCMf083a_-OJr5B4xHnfnsCOm3J53qKwk86SzN-NFCUDDwS2kdEoLjYwmcYFTuG/exec';
+const CHUNK_SIZE = 50;
+const OPS = ['REVI', 'SPG 1', 'SPG 2'];
+const BRANDS = {
+  'Exit Normal': 'EXIT',
+  'Exit OB': 'EXIT',
+  'Expand Normal': 'EXPAND',
+  'Expand OB': 'EXPAND',
+  'Exitkids Normal': 'EXITKIDS',
+  'Exitkids OB': 'EXITKIDS'
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('ops').innerHTML = OPS.map(v => `<option value="${esc(v)}"></option>`).join('');
+$('brand').innerHTML = '<option value="">— Pilih brand —</option>' + Object.keys(BRANDS).map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+/* ---------- Tema Siang / Malam ---------- */
+(function(){
+  const root = document.documentElement;
+  const btn = $('themeToggle');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const colors = { light:'#eef3f2', dark:'#0a1416' };
+  function apply(theme, save){
+    root.setAttribute('data-theme', theme);
+    if(meta) meta.setAttribute('content', colors[theme]);
+    if(save) try{ localStorage.setItem('portal-theme', theme); }catch(e){}
+  }
+  btn.addEventListener('click', () => apply(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+  function net(){ const n = $('net'); n.textContent = navigator.onLine ? 'Online' : 'Offline'; n.setAttribute('data-s', navigator.onLine ? 'on' : 'off'); }
+  window.addEventListener('online', net); window.addEventListener('offline', net); net();
+})();
+
+/* ---------- Suara Bip (Web Audio API) ---------- */
+let ac;
+function beep(ok){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = ok ? 1100 : 280;
+    g.gain.value = 0.12;
+    o.start();
+    o.stop(ac.currentTime + (ok ? 0.09 : 0.35));
+  }catch(e){}
+  if(!ok && navigator.vibrate) navigator.vibrate(200);
+}
+
+function say(msg, type){
+  const s = $('status');
+  s.textContent = msg;
+  s.className = 'status' + (type ? ' ' + type : '');
+}
+
+/* ---------- Data & State ---------- */
+let items = {}, txId = null, busy = false;
+let pending = [], historyLog = [];
+try { pending = JSON.parse(localStorage.getItem('km_pending')) || []; } catch(e){}
+try { historyLog = JSON.parse(localStorage.getItem('km_history')) || []; } catch(e){}
+const F = ['op', 'brand', 'asal', 'tujuan'];
+const keep = () => { try { localStorage.setItem('km', JSON.stringify({ items, txId, f: F.map(i => $(i).value) })); } catch(e){} };
+const keepPending = () => { try { localStorage.setItem('km_pending', JSON.stringify(pending)); } catch(e){} };
+const keepHistory = () => { try { localStorage.setItem('km_history', JSON.stringify(historyLog)); } catch(e){} };
+
+async function muatToko(){
+  const isi = a => $('tokos').innerHTML = a.map(v => `<option value="${esc(v)}"></option>`).join('');
+  try { isi(JSON.parse(localStorage.getItem('toko')) || []); } catch(e){}
+  try {
+    const r = await (await fetch(URL_API + '?aksi=toko')).json();
+    if(r.ok && r.toko){
+      isi(r.toko);
+      try { localStorage.setItem('toko', JSON.stringify(r.toko)); } catch(e){}
+    }
+  }catch(e){}
+}
+muatToko();
+
+function paintBrand(){
+  const g = BRANDS[$('brand').value] || '';
+  $('brand').dataset.group = g;
+}
+
+function render(){
+  const k = Object.keys(items);
+  $('totQty').textContent = k.reduce((n, b) => n + items[b], 0);
+  $('totSku').textContent = k.length;
+
+  if(!k.length){
+    $('list').innerHTML = `<tr><td colspan="2" class="empty-state">Belum ada barang yang discan</td></tr>`;
+  } else {
+    $('list').innerHTML = k.slice().reverse().map(b => `
+      <tr>
+        <td class="code-cell">${esc(b)}</td>
+        <td>
+          <div class="qty-controls">
+            <button type="button" class="btn-qty minus" data-act="dec" data-b="${esc(b)}">−</button>
+            <span class="qty-val">${items[b]}</span>
+            <button type="button" class="btn-qty plus" data-act="inc" data-b="${esc(b)}">+</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+  keep();
+  updateBackupUI();
+}
+
+function renderPending(){
+  $('pendingCount').textContent = pending.length;
+  $('pendingBanner').style.display = pending.length ? 'flex' : 'none';
+  $('pendingList').innerHTML = pending.map((p, idx) => {
+    const qty = Object.values(p.items).reduce((a, b) => a + b, 0);
+    return `
+      <div class="pending-row">
+        <span><b>${esc(p.brand)}</b> (${qty} pcs) • ${esc(p.asal)} → ${esc(p.tujuan)}</span>
+        <button type="button" class="pending-btn" data-p-send="${idx}">Kirim Ulang</button>
+      </div>
+    `;
+  }).join('');
+}
+
+try {
+  const d = JSON.parse(localStorage.getItem('km'));
+  if(d){ items = d.items || {}; txId = d.txId || null; F.forEach((i, n) => $(i).value = (d.f && d.f[n]) || ''); }
+}catch(e){}
+paintBrand(); render(); renderPending();
+
+async function cekNomor(){
+  const brand = $('brand').value, el = $('nomor');
+  if(!$('op').value.trim() || !brand) return el.textContent = 'Pilih user & brand';
+  el.textContent = 'Mengambil...';
+  try{
+    const r = await (await fetch(URL_API + '?brand=' + encodeURIComponent(brand))).json();
+    if(brand === $('brand').value) el.textContent = r.ok ? r.invoice : r.error;
+  }catch(e){ el.textContent = 'Offline'; }
+}
+
+F.forEach(i => $(i).addEventListener('change', () => {
+  paintBrand(); keep();
+  if(i === 'op' || i === 'brand') cekNomor();
+}));
+cekNomor();
+
+function handleScan(){
+  const b = $('scan').value.trim();
+  $('scan').value = '';
+  if(!b || busy){ beep(false); return; }
+  $('inv').style.display = 'none';
+  items[b] = (items[b] || 0) + 1;
+  txId = null;
+  beep(true);
+  say(`Scan OK: ${b} (Total ${items[b]} pcs)`);
+  render();
+  $('scan').focus({ preventScroll: true });
+}
+$('scan').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); handleScan(); } });
+$('addBtn').addEventListener('click', handleScan);
+
+$('list').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-b]');
+  if(!btn || busy) return;
+  const b = btn.dataset.b;
+  if(btn.dataset.act === 'inc'){ items[b] = (items[b] || 0) + 1; beep(true); }
+  else { if(--items[b] < 1) delete items[b]; beep(false); }
+  txId = null; render();
+});
+
+async function kirimPaket(paket){
+  const entries = Object.entries(paket.items);
+  const totalBatch = Math.ceil(entries.length / CHUNK_SIZE);
+  let lockedInvoice = paket.invoice || '';
+  for(let i = 0; i < totalBatch; i++){
+    const chunkObj = Object.fromEntries(entries.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
+    const batchTxId = totalBatch === 1 ? paket.txId : `${paket.txId}-B${i + 1}`;
+    say(`Mengirim batch ${i + 1}/${totalBatch}...`, 'idle');
+    const r = await (await fetch(URL_API, {
+      method: 'POST',
+      body: JSON.stringify({
+        txId: batchTxId,
+        invoice: lockedInvoice,
+        operator: paket.operator,
+        brand: paket.brand,
+        asal: paket.asal,
+        tujuan: paket.tujuan,
+        items: chunkObj
+      })
+    })).json();
+    if(!r.ok) throw new Error(r.error || 'Gagal batch ' + (i + 1));
+    lockedInvoice = r.invoice;
+  }
+  return lockedInvoice;
+}
+
+$('save').addEventListener('click', async () => {
+  const [operator, brand, asal, tujuan] = F.map(i => $(i).value.trim());
+  if(!operator || !brand || !asal || !tujuan){ beep(false); return say('Lengkapi user, brand, toko asal, dan tujuan.', 'err'); }
+  if(asal.toLowerCase() === tujuan.toLowerCase()){ beep(false); return say('Toko asal dan tujuan tidak boleh sama.', 'err'); }
+  if(!Object.keys(items).length){ beep(false); return say('Belum ada barang yang discan.', 'err'); }
+
+  const paket = {
+    txId: txId || Date.now() + '-' + Math.random().toString(36).slice(2),
+    operator, brand, asal, tujuan,
+    items: { ...items },
+    waktu: new Date().toLocaleString('id-ID')
+  };
+
+  busy = true; $('save').disabled = true;
+  try{
+    const invNo = await kirimPaket(paket);
+    paket.invoice = invNo;
+    historyLog.push(paket); keepHistory();
+    invoice(invNo, paket);
+    items = {}; txId = null;
+    F.forEach(i => $(i).value = '');
+    paintBrand(); render(); cekNomor();
+    beep(true);
+    say('Tersimpan: ' + invNo);
+  }catch(e){
+    pending.push(paket); keepPending(); renderPending();
+    historyLog.push(paket); keepHistory();
+    items = {}; txId = null;
+    F.forEach(i => $(i).value = '');
+    paintBrand(); render(); cekNomor();
+    beep(false);
+    say('Gagal kirim! Data masuk Antrean Pending & Backup lokal. (' + e.message + ')', 'warn');
+  }
+  busy = false; $('save').disabled = false;
+});
+
+$('pendingList').addEventListener('click', async e => {
+  const idx = e.target.dataset.pSend;
+  if(idx === undefined || busy) return;
+  const p = pending[Number(idx)];
+  if(!p) return;
+  busy = true; e.target.disabled = true;
+  try{
+    const invNo = await kirimPaket(p);
+    pending.splice(Number(idx), 1); keepPending(); renderPending();
+    beep(true); say('Antrean terkirim: ' + invNo); cekNomor();
+  }catch(err){
+    beep(false); say('Masih gagal kirim: ' + err.message, 'err');
+  }
+  busy = false;
+});
+
+/* ---------- Backup CSV (sep=;) ---------- */
+function updateBackupUI(){
+  const aktifQty = Object.values(items).reduce((a, b) => a + b, 0);
+  const logQty = historyLog.reduce((a, p) => a + Object.values(p.items).reduce((x, y) => x + y, 0), 0);
+  const total = aktifQty + logQty;
+  $('exportCsv').disabled = total === 0;
+  $('clearHistory').disabled = historyLog.length === 0;
+  $('backupInfo').textContent = total
+    ? `Tersedia backup lokal: ${total} pcs (${historyLog.length} transaksi tersimpan + scan aktif).`
+    : 'Belum ada data backup lokal tersimpan.';
+}
+
+$('exportCsv').addEventListener('click', () => {
+  const rows = [['Waktu', 'Invoice', 'Brand', 'Toko Asal', 'Toko Tujuan', 'Operator', 'Barcode', 'Qty', 'ID']];
+  historyLog.forEach(p => {
+    Object.entries(p.items).forEach(([b, q]) => {
+      rows.push([p.waktu, p.invoice || 'PENDING', p.brand, p.asal, p.tujuan, p.operator, b, q, p.txId]);
+    });
+  });
+  Object.entries(items).forEach(([b, q]) => {
+    rows.push([new Date().toLocaleString('id-ID'), 'DRAFT', $('brand').value || '-', $('asal').value || '-', $('tujuan').value || '-', $('op').value || '-', b, q, 'DRAFT']);
+  });
+  const csv = '\uFEFFsep=;\r\n' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Backup_KeluarMasuk_${Date.now()}.csv`;
+  a.click();
+  beep(true);
+  say('File backup CSV siap dibuka di Excel.', 'idle');
+});
+
+$('clearHistory').addEventListener('click', () => {
+  if(pending.length){ alert('Masih ada antrean belum terkirim! Kirim dulu sebelum hapus backup.'); return; }
+  if(!confirm('Hapus riwayat backup lokal di perangkat ini?')) return;
+  historyLog = []; keepHistory(); updateBackupUI();
+  beep(false); say('Riwayat backup lokal dihapus.', 'warn');
+});
+
+function invoice(no, d){
+  const k = Object.keys(d.items);
+  $('inv').style.display = 'block';
+  $('inv').innerHTML = `
+    <div class="card">
+      <div class="inv-head">
+        <h2>${esc(no)}</h2>
+        <p>${new Date().toLocaleString('id-ID')}</p>
+      </div>
+      <div class="inv-info">
+        <div><span>Brand</span><b>${esc(d.brand)}</b></div>
+        <div><span>User</span><b>${esc(d.operator)}</b></div>
+        <div><span>Dari</span><b>${esc(d.asal)}</b></div>
+        <div><span>Ke</span><b>${esc(d.tujuan)}</b></div>
+      </div>
+      <table>
+        <thead><tr><th>No</th><th>Barcode</th><th style="text-align:right">Qty</th></tr></thead>
+        <tbody>${k.map((b, i) => `<tr><td>${i+1}</td><td class="code-cell">${esc(b)}</td><td style="text-align:right;font-weight:800">${d.items[b]}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><th></th><th>Total Qty</th><th style="text-align:right">${k.reduce((n, b) => n + d.items[b], 0)}</th></tr></tfoot>
+      </table>
+      <button type="button" class="btn dark" style="width:100%; margin-top:14px" onclick="print()">Cetak / Simpan PDF</button>
+    </div>
+  `;
+  $('inv').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
